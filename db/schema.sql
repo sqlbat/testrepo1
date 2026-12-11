@@ -9,4 +9,4 @@ CREATE TABLE sqlbat_probe_events (
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
-COMMENT ON TABLE sqlbat_probe_events IS 'Stores the events collected in each SQLBat smoke-test batch.';
+-- Smoke-test fixture for SQLBat's clean review heading.

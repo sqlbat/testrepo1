@@ -8,3 +8,5 @@ CREATE TABLE sqlbat_probe_events (
     payload jsonb NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+COMMENT ON TABLE sqlbat_probe_events IS 'Stores the events collected in each SQLBat smoke-test batch.';

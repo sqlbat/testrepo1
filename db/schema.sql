@@ -1,4 +1,4 @@
--- PostgreSQL schema: users, projects, tasks, comments.
+-- PostgreSQL schema: users, projects, tasks, comments, and the SQLBat probe fixture tables.
 -- Apply to an empty database:  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
 
 CREATE FUNCTION set_updated_at() RETURNS trigger
@@ -85,3 +85,14 @@ CREATE TRIGGER tasks_set_updated_at
 CREATE TRIGGER comments_set_updated_at
     BEFORE UPDATE ON comments
     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TABLE sqlbat_probe_batches (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE sqlbat_probe_events (
+    batch_id bigint NOT NULL REFERENCES sqlbat_probe_batches (id),
+    payload jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);

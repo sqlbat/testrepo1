@@ -10,3 +10,9 @@ CREATE TABLE sqlbat_probe_events (
 );
 
 -- Smoke-test fixture for SQLBat's clean review heading.
+
+CREATE TABLE sqlbat_probe_event_failures (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    batch_id bigint NOT NULL REFERENCES sqlbat_probe_batches (id),
+    failure_reason text NOT NULL
+);

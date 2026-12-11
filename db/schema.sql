@@ -4,7 +4,9 @@
 CREATE FUNCTION set_updated_at() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-    NEW.updated_at = now();
+    -- clock_timestamp(), not now(): now() is fixed at transaction start, so a
+    -- row inserted and later updated in one transaction would keep its old value.
+    NEW.updated_at = clock_timestamp();
     RETURN NEW;
 END;
 $$;
@@ -15,8 +17,8 @@ CREATE TABLE users (
     name       text        NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT users_email_not_blank CHECK (btrim(email) <> ''),
-    CONSTRAINT users_name_not_blank  CHECK (btrim(name) <> '')
+    CONSTRAINT users_email_not_blank CHECK (email ~ '[^[:space:]]'),
+    CONSTRAINT users_name_not_blank  CHECK (name ~ '[^[:space:]]')
 );
 
 -- Emails are unique regardless of case.
@@ -30,7 +32,7 @@ CREATE TABLE projects (
     archived_at timestamptz,
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT projects_name_not_blank CHECK (btrim(name) <> ''),
+    CONSTRAINT projects_name_not_blank CHECK (name ~ '[^[:space:]]'),
     CONSTRAINT projects_owner_name_key UNIQUE (owner_id, name)
 );
 
@@ -46,16 +48,16 @@ CREATE TABLE tasks (
     due_date    date,
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT tasks_title_not_blank CHECK (btrim(title) <> ''),
+    CONSTRAINT tasks_title_not_blank CHECK (title ~ '[^[:space:]]'),
     CONSTRAINT tasks_status_valid    CHECK (status IN ('todo', 'in_progress', 'done', 'canceled')),
     CONSTRAINT tasks_priority_range  CHECK (priority BETWEEN 0 AND 3)
 );
 
 CREATE INDEX tasks_project_id_status_idx ON tasks (project_id, status);
 CREATE INDEX tasks_creator_id_idx        ON tasks (creator_id);
--- Open work per assignee: the common "my tasks" lookup.
-CREATE INDEX tasks_assignee_id_open_idx  ON tasks (assignee_id)
-    WHERE status IN ('todo', 'in_progress');
+-- Tasks per assignee, optionally by status. Not partial, so it also serves the
+-- assignee_id lookup that ON DELETE SET NULL runs when a user is deleted.
+CREATE INDEX tasks_assignee_id_status_idx ON tasks (assignee_id, status);
 
 CREATE TABLE comments (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -64,7 +66,7 @@ CREATE TABLE comments (
     body       text        NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT comments_body_not_blank CHECK (btrim(body) <> '')
+    CONSTRAINT comments_body_not_blank CHECK (body ~ '[^[:space:]]')
 );
 
 CREATE INDEX comments_task_id_created_at_idx ON comments (task_id, created_at);

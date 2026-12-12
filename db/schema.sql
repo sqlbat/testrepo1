@@ -6,5 +6,6 @@ CREATE TABLE sqlbat_probe_batches (
 CREATE TABLE sqlbat_probe_events (
     batch_id bigint NOT NULL REFERENCES sqlbat_probe_batches (id),
     payload jsonb NOT NULL,
+    source text,
     created_at timestamptz NOT NULL DEFAULT now()
 );
